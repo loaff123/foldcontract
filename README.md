@@ -1,5 +1,9 @@
 # FoldContract
 
+**Interactive demo** · [Try every split of a small grouped dataset](https://loaff123.github.io/foldcontract/)
+
+**交互演示** · [探索小型分组数据集的全部划分方式](https://loaff123.github.io/foldcontract/#zh)
+
 Build a group-disjoint dataset partition that satisfies named integer requirements, or distinguish an exhausted infeasible search from a budget-limited unknown.
 
 FoldContract is a small, dependency-free contract and explanation utility. It does not optimize balance, fit models, choose seeds using model scores, or certify statistical validity. Every input group stays intact. Requested requirements are never silently relaxed.
