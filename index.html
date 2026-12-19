@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FoldContract · Can the groups stay together?</title>
+<meta name="description" content="Each batch must go entirely to one side of the split. Move a batch, check the counts, then compare your assignment with every possible split.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2036%22%20aria-hidden%3D%22true%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2236%22%20height%3D%2236%22%20rx%3D%229%22%20fill%3D%22%23264d8b%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M18%207v22M7%2010h6v6H7ZM7%2021h6v6H7ZM23%2010h6v6h-6Z%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2224%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<style>
+:root{--accent:#264d8b;--pale:#e0ecf9;--glow:#9cd1ff}
+
+*{box-sizing:border-box}
+:root{color-scheme:light;--dark:#142c39;--ink:#132c39;--muted:#4e6268;--rule:#d5ddd9;--sans:"Segoe UI",system-ui,"Microsoft YaHei",sans-serif;--mono:"Cascadia Code",Consolas,monospace;--light:#f3f6f2;--warn:#933f24;--peach:#ffb891}
+body{margin:0;background:var(--light);color:var(--ink);font:16px/1.55 var(--sans)}
+.page{width:min(1110px,92%);margin:auto}
+header,.bar,nav,.brand,.inline,footer,.reset,.key{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar,.inline,.key,footer{flex-wrap:wrap}.inline,.key{justify-content:flex-start}
+header{padding:20px 0;border-bottom:1px solid var(--rule)}
+.brand{gap:9px;letter-spacing:-.04em;font-size:21px;font-weight:700}.brand svg{width:33px;height:33px}
+nav{font-size:14px;font-weight:600;gap:22px}a{color:var(--accent);text-underline-offset:4px}
+nav a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;background:white;border:1px solid #bfcdca;border-radius:8px;padding:9px 13px;font-size:14px;font-weight:600;line-height:1.4}
+button:hover{border-color:var(--accent);background:var(--pale)}button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #de6427;outline-offset:4px}
+h1,h2,h3,p{margin:0}h1{max-width:950px;font-size:clamp(34px,4.4vw,57px);letter-spacing:-.053em;line-height:1.08;text-wrap:balance}h2{font-size:21px;line-height:1.25;letter-spacing:-.026em}h3{font-size:16px}
+:lang(zh-CN) h1{line-height:1.26;letter-spacing:-.035em}:lang(zh-CN) h2{line-height:1.5}
+.title{padding:31px 0 26px}.title p{max-width:815px;color:var(--muted);font-size:17px;margin-top:11px}
+code,.number,.mono,kbd{font-family:var(--mono);font-variant-numeric:tabular-nums}
+small,.small{font-size:13px;color:var(--muted)}.label{font-weight:600;font-size:14px;line-height:1.5}
+p{overflow-wrap:anywhere}.kicker{font:600 12px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.work{display:grid;grid-template-columns:minmax(315px,34%) 1fr;gap:16px;align-items:stretch}
+.work>*{min-width:0}
+.panel,.visual{padding:24px;border-radius:16px}
+.panel{background:#fff;border:1px solid var(--rule)}
+.visual{background:var(--dark);color:#f8faf8;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:17px;isolation:isolate}
+.visual:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#f6ffff1a .7px,transparent .9px) 0 0/14px 14px;pointer-events:none}
+.visual .kicker,.visual .small,.visual small{color:#c2d2d7}
+.visual strong{color:var(--glow)}
+.reset,#lang{display:inline-flex;align-items:center;gap:5px;background:transparent;font-size:14px}
+#lang{padding:6px 11px}
+.reset{border:none;font-weight:600;color:var(--accent);padding:5px 0}
+.reset:hover{text-decoration:underline}.reset svg{flex:none}
+.group{margin-top:18px}
+.group>.label{margin-bottom:7px}
+.choices{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:6px}
+.choices button{padding:9px 4px}
+.note{font-size:14px;color:var(--muted);margin-top:14px}
+.divider{border-top:1px solid var(--rule);padding-top:14px;margin-top:18px}
+.verdict{background:var(--pale);color:var(--accent);border-radius:11px;padding:18px 23px;display:grid;grid-template-columns:31% 1fr;gap:15px;margin-top:15px;align-items:center;border:1px solid #142c3912}
+.verdict h2{font-size:20px}.verdict p{font-size:15px;color:var(--ink)}
+.verdict.bad{background:#fbe9df;color:var(--warn)}
+.details{margin-top:25px;padding-top:20px;border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr auto;align-items:start;gap:32px}
+.details p{font-size:14px;color:var(--muted);line-height:1.65;max-width:780px;margin-top:6px}.details a{font-weight:600;font-size:14px}
+footer{padding:24px 0 34px;font-size:13px;color:var(--muted)}
+input[type=range]{width:100%;display:block;accent-color:var(--accent);margin:8px 0}
+.tight{gap:6px}.stretch{flex:1}
+@media(max-width:860px){.work{grid-template-columns:1fr}.panel,.visual{padding:21px}.verdict{grid-template-columns:1fr;gap:7px}.details{grid-template-columns:1fr;gap:12px}.title{padding:23px 0}.group{margin-top:13px}}
+@media(max-width:550px){header{padding:14px 0}.brand{font-size:18px;gap:7px}.brand svg{width:28px;height:28px}nav{font-size:13px;gap:12px}#lang{font-size:13px;padding:6px 7px}.panel,.visual{padding:16px;border-radius:13px}.title{padding:21px 0 17px}.title p{font-size:15px}h1{font-size:31px}h2,.verdict h2{font-size:18px}.label{font-size:13px}.work{gap:12px}.visual{gap:13px}.verdict{padding:15px;margin-top:12px}.details{margin-top:20px}.choices button{font-size:13px;padding:8px 4px}footer{gap:6px}}
+@media(max-width:355px){.page{width:94%}.brand{font-size:16px;gap:5px}nav{gap:7px}.panel,.visual{padding:13px}.bar{gap:7px}h1{font-size:29px}}
+
+
+.batches{display:grid;gap:7px;margin-top:10px}
+.batches button{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:12px 9px;flex-wrap:wrap;font-size:14px}
+.batches button>span:last-child{color:var(--accent);font-weight:600;font-size:13px}.beads{display:inline-flex;gap:3px}
+.orb{width:20px;height:20px;font:600 12px/20px var(--mono);display:inline-block;text-align:center;border-radius:50%;color:#18313d}
+.blue,.a{background:#9bcaff}.red,.b{background:#ffb1a6}.c{background:#ffe288}
+.legend{font-size:13px;color:var(--muted);margin-top:14px}
+.bins{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}.bin{border:1px solid #4f687a;border-radius:9px;padding:14px;display:flex;flex-direction:column;background:#193344}
+.bin>.bar code{font-size:23px;color:#cce5f9}.packs{min-height:108px;display:flex;flex-direction:column;justify-content:center;gap:5px;margin:8px 0}.pack{background:#2b4b5d;padding:7px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;border-radius:6px;font-size:14px}
+.rule{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:14px;flex-wrap:wrap}.pass{color:#a2eed4}.fail{color:#ffb898}.criteria{margin-top:auto;border-top:1px solid #ffffff35;padding-top:10px}
+.states{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:5px;margin:9px 0}.states button{background:#314e5c;color:#e5f3f5;font:14px var(--mono);border:none;padding:7px 0;border-radius:5px}.states .yes{background:#9eeee0;color:#103742}.states button[aria-pressed=true]{outline:2px solid #ffcc6d;outline-offset:1px}.states button:hover{box-shadow:inset 0 0 0 1px white}
+@media(max-width:550px){.bins{gap:7px}.bin{padding:9px}.pack{font-size:12px;padding:5px}.rule{font-size:12px}.packs{min-height:82px}.batches{gap:5px}.batches button{padding:8px}.states{grid-template-columns:repeat(4,1fr)}.state button{font-size:12px}.note{margin-top:9px}.divider{margin-top:10px;padding-top:8px}.legend{margin-top:9px}.orb{width:17px;height:17px;line-height:17px;font-size:11px}}
+
+</style></head>
+<body><div class="page">
+<header><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" aria-hidden="true"><rect x="0" y="0" width="36" height="36" rx="9" fill="#264d8b"/><g fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 7v22M7 10h6v6H7ZM7 21h6v6H7ZM23 10h6v6h-6Z"/><circle cx="26" cy="24" r="3"/></g></svg>FoldContract</div><nav><a href="https://github.com/loaff123/foldcontract">GitHub ↗</a><button id="lang" lang="zh-CN">简体中文</button></nav></header>
+<main>
+<section class="title"><h1 id="title">Can the groups stay together?</h1><p id="intro">Each batch must go entirely to one side of the split. Move a batch, check the counts, then compare your assignment with every possible split.</p></section>
+<noscript>Enable JavaScript for this interactive example. 请开启 JavaScript 以使用此演示。</noscript>
+<div id="lab"></div>
+<section class="details"><div><h3 id="scope">About this example</h3><p id="limits"></p></div><a id="source" href="https://github.com/loaff123/foldcontract/tree/main/examples">View the example ↗</a></section>
+</main>
+<footer><span>FoldContract</span><span id="foot"></span></footer>
+</div>
+<script>
+'use strict';
+(function run(config,app){
+  const $=id=>document.getElementById(id);
+  const zh=()=>location.hash==='#zh',t=(a,b)=>zh()?b:a;
+  const button=(id,txt,on,attrs='')=>`<button type="button" id="${id}"${typeof on==='boolean'?' aria-pressed="'+on+'"':''} ${attrs}>${txt}</button>`;
+  const choices=(caption,items,selected,cols=items.length)=>`<div class="group"><div class="label">${caption}</div><div role="group" aria-label="${caption}" class="choices" style="--cols:${cols}">${items.map(([key,txt])=>button(key,txt,selected===key)).join('')}</div></div>`;
+  const heading=title=>`<div class="bar"><h2>${title}</h2><button class="reset" type="button" id="reset"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M3 8a7 7 0 1 1 1 7M3 2v6h6"/></svg>${t('Reset','重置')}</button></div>`;
+  const display=(left,right,title,desc,bad=false)=>`<div class="work"><section class="panel">${left}</section><section class="visual">${right}</section></div><section class="verdict ${bad?'bad':''}" role="status"><h2>${title}</h2><p>${desc}</p></section>`;
+  const {view,update}=app({t,button,choices,heading,display,data:config.data});
+  function render(){
+    document.documentElement.lang=t('en','zh-CN');
+    document.title=config.name+' · '+t(...config.title);
+    $('lang').textContent=t('简体中文','English');$('lang').lang=t('zh-CN','en');
+    $('title').textContent=t(...config.title);$('intro').textContent=t(...config.intro);
+    $('lab').innerHTML=view();
+    $('scope').textContent=t('About this example','示例说明');
+    $('limits').textContent=t(...config.limits);
+    $('source').textContent=t('View the example ↗','查看仓库示例 ↗');
+    $('foot').textContent=t('Runs in your browser. No files are uploaded.','仅在浏览器中运行，不会上传文件。');
+  }
+  function act(id,val){
+    update(id,val);render();
+    if($(id)&&!$(id).disabled)$(id).focus({preventScroll:true});
+  }
+  $('lab').addEventListener('click',e=>{const b=e.target.closest('button');if(b)act(b.id)});
+  $('lab').addEventListener('input',e=>{if(e.target.type==='range'){const bar=e.target;update(bar.id,Number(bar.value));const container=document.createElement('div');container.innerHTML=view();for(const id of ['sliderValue','metrics'])if($(id))$(id).innerHTML=container.querySelector('#'+id).innerHTML;document.querySelector('.visual').innerHTML=container.querySelector('.visual').innerHTML;document.querySelector('.verdict').outerHTML=container.querySelector('.verdict').outerHTML}});
+  $('lang').onclick=()=>{location.hash=zh()?'en':'zh'};
+  window.addEventListener('hashchange',render);
+  render();
+})({"repo":"foldcontract","name":"FoldContract","source":"tree/main/examples","data":[{"version":1,"groups":["batch-a","batch-b","batch-c","batch-d"],"classes":["blue","red"],"partitions":["left","right"],"counts":[[2,0],[0,2],[1,1],[1,1]],"requirements":[{"id":"left-blue","partition":"left","measure":"class","class":"blue","lower":1},{"id":"left-red","partition":"left","measure":"class","class":"red","lower":1},{"id":"right-blue","partition":"right","measure":"class","class":"blue","lower":1},{"id":"right-red","partition":"right","measure":"class","class":"red","lower":1},{"id":"left-size","partition":"left","measure":"records","lower":3,"upper":5},{"id":"right-size","partition":"right","measure":"records","lower":3,"upper":5}]},{"version":1,"groups":["ab","bc","ca"],"classes":["a","b","c"],"partitions":["left","right"],"counts":[[1,1,0],[0,1,1],[1,0,1]],"requirements":[{"id":"left-a","partition":"left","measure":"class","class":"a","lower":1},{"id":"left-b","partition":"left","measure":"class","class":"b","lower":1},{"id":"left-c","partition":"left","measure":"class","class":"c","lower":1},{"id":"right-a","partition":"right","measure":"class","class":"a","lower":1},{"id":"right-b","partition":"right","measure":"class","class":"b","lower":1},{"id":"right-c","partition":"right","measure":"class","class":"c","lower":1}]},{"version":1,"groups":["large-blue","small-red"],"classes":["blue","red"],"partitions":["test","train"],"counts":[[4,0],[0,1]],"requirements":[{"id":"test-blue","partition":"test","measure":"class","class":"blue","lower":1},{"id":"test-capacity","partition":"test","measure":"records","upper":3}]}],"colors":["#264d8b","#e0ecf9","#9cd1ff"],"icon":"\u003cpath d=\"M18 7v22M7 10h6v6H7ZM7 21h6v6H7ZM23 10h6v6h-6Z\"/>\u003ccircle cx=\"26\" cy=\"24\" r=\"3\"/>","title":["Can the groups stay together?","整组分配，能同时满足条件吗？"],"intro":["Each batch must go entirely to one side of the split. Move a batch, check the counts, then compare your assignment with every possible split.","每个批次必须完整分配到一侧。移动批次，查看各类样本数，再和所有可能的分法对照。"],"limits":["The three sample contracts come from the examples directory. This small browser model enumerates every assignment, including empty sides when allowed. The full solver can also return UNKNOWN when its search budget runs out. A valid split alone does not establish statistical quality.","三个约束样例来自 examples 目录。网页枚举所有分法，在条件允许时包含空分区。正式求解器耗尽搜索预算时还会返回 UNKNOWN。满足约束本身无法证明统计质量。"]},function fold({t,choices,heading,button,display,data}){
+ let c=0,m=1;
+ function check(mask){
+    const x=data[c];
+    const sides=x.partitions.map((p,k)=>{
+      const ids=x.groups.map((_,i)=>i).filter(i=>((mask>>(x.groups.length-1-i))&1)===k);
+      const counts=x.classes.map((_,j)=>ids.reduce((sum,i)=>sum+x.counts[i][j],0));
+      const count=counts.reduce((a,b)=>a+b,0);
+      const rules=x.requirements.filter(r=>r.partition===p).map(r=>{
+        const value=r.measure==='records'?count:counts[x.classes.indexOf(r.class)];
+        return {...r,value,ok:value>=(r.lower??0)&&value<=(r.upper??Infinity)};
+      });
+      return {ids,counts,count,rules};
+    });
+    const violations=sides.flatMap(s=>s.rules.filter(r=>!r.ok));
+    return {mask,sides,violations};
+ }
+ function view(){
+    const x=data[c], current=check(m), states=Array.from({length:1<<x.groups.length},(_,i)=>check(i));
+    const valid=states.filter(a=>!a.violations.length);
+    const names={blue:t('Blue','蓝色'),red:t('Red','红色'),left:t('Left','左侧'),right:t('Right','右侧'),train:t('Train','训练集'),test:t('Test','测试集')};
+    const dots=i=>x.counts[i].map((v,j)=>`<span class="orb ${x.classes[j]}">${names[x.classes[j]]?x.classes[j][0].toUpperCase():x.classes[j]}</span>`.repeat(v)).join('');
+    const left=heading(t('Split settings','分区设置'))+
+     choices(t('Contract','约束样例'),[['case0',t('Coverage','覆盖')],['case1',t('Triangle','三角')],['case2',t('Size cap','容量')]],'case'+c)+
+     `<p class="note">${[
+      t('Each side needs 3–5 records, including both colors.','每侧需要 3 到 5 条记录，两种颜色均须出现。'),
+      t('Each side needs a, b and c. Each group contains a different pair.','每侧都要有 a、b、c 三类。每组各含其中两类。'),
+      t('The test set needs a blue record and can hold at most three records.','测试集必须有蓝色记录，且最多容纳三条记录。')
+     ][c]}</p>
+     <div class="divider"><div class="label">${t('Move a whole batch','移动整个批次')}</div>
+     <div class="batches">${x.groups.map((g,i)=>button('move'+i,`<code>${g}</code><span class="beads">${dots(i)}</span><span>→ ${names[x.partitions[1-((m>>(x.groups.length-1-i))&1)]]}</span>`)).join('')}</div></div>
+     <div class="legend">${x.classes.map(cl=>`<span class="orb ${cl}">${names[cl]?cl[0].toUpperCase():cl}</span> ${names[cl]||cl}`).join('　')}</div>`;
+    const right=`<div class="bar"><span class="kicker">${t('Current assignment','当前分法')}</span><span class="small" id="miss">${current.violations.length} ${t(current.violations.length===1?'violation':'violations','项未满足')}</span></div>
+    <div class="bins">${current.sides.map((side,k)=>`<div class="bin">
+      <div class="bar"><h3>${names[x.partitions[k]]}</h3><code>${side.count}</code></div>
+      <div class="packs">${side.ids.map(i=>`<div class="pack"><code>${x.groups[i]}</code><span class="beads">${dots(i)}</span></div>`).join('')||`<small>${t('Empty','空')}</small>`}</div>
+      <div class="criteria">${side.rules.map(r=>{
+        const limit=r.lower!==undefined?(r.upper!==undefined?r.lower+'–'+r.upper:'≥ '+r.lower):'≤ '+r.upper;
+        return `<div class="rule ${r.ok?'pass':'fail'}"><span>${r.ok?'✓':'×'} ${r.class?(names[r.class]||r.class):t('Size','总数')}</span><code>${r.value} / ${limit}</code></div>`;
+      }).join('')||`<small>${t('No constraints','无约束')}</small>`}</div></div>`).join('')}</div>
+    <div class="enumerate"><div class="bar"><span class="small">${t('Valid assignments','满足约束的分法')}</span><strong id="score">${valid.length} / ${states.length}</strong></div>
+    <div class="states" style="--n:${Math.min(8,states.length)}">${states.map(s=>button('split'+s.mask,s.mask.toString(2).padStart(x.groups.length,'0'),m===s.mask,`aria-label="${s.mask.toString(2).padStart(x.groups.length,'0')} · ${s.violations.length?t('invalid','不满足'):t('valid','满足')}" class="${s.violations.length?'no':'yes'}"`)).join('')}</div>
+    <p class="small">${t('Pick any split. Digits follow the listed batch order. ','点击任一分法。数字依次对应批次列表。')}0 = ${names[x.partitions[0]]} · 1 = ${names[x.partitions[1]]}</p></div>`;
+    const failed=current.violations.length;
+    const why=c===0?(failed?t('Move one batch at a time, or select any green split. Each permitted side must contain exactly two batches of two records.','逐组移动，或直接选择任意绿色分法。每组有两条记录，所以每侧恰好要分到两组。'):t('Both colors are present and each side has four records. All six constraints hold.','两侧都有两种颜色，各四条记录。六项约束都满足。')):
+      c===1?t('Both sides need at least two groups to cover all three classes. Only three groups are available.','两侧都至少需要两组才能覆盖全部三类，但总共只有三组。'):t('The only blue group has four records. Keeping it intact already exceeds the test capacity of three.','唯一含蓝色记录的一组就有四条，整组放入测试集会超过三条的上限。');
+    return display(left,right,!valid.length?t('No split can work','不存在可行分法'):failed?t('Try another split','试试其他分法'):t('Contract satisfied','已满足全部约束'),why,Boolean(failed));
+ }
+ function update(k){
+   if(k==='reset'||k.startsWith('case')){c=k==='reset'?0:+k[4];m=1}
+   if(k.startsWith('split'))m=+k.slice(5);
+   if(k.startsWith('move'))m^=1<<(data[c].groups.length-1-Number(k[4]));
+ }
+ return {view,update};
+});
+</script>
+</body></html>
